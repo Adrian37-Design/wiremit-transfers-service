@@ -8,7 +8,11 @@ CENT = Decimal("0.01")
 
 
 def parse_amount(value: Decimal | int | float | str) -> Decimal:
-    if isinstance(value, bool) or value is None or not isinstance(value, (Decimal, int, float, str)):
+    if (
+        isinstance(value, bool)
+        or value is None
+        or not isinstance(value, (Decimal, int, float, str))
+    ):
         raise ValueError("Amount must be a valid number")
 
     raw = value.strip() if isinstance(value, str) else str(value)
