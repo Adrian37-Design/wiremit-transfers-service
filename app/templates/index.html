@@ -135,16 +135,6 @@
       border-color: var(--primary);
     }
 
-    .checkbox-row {
-      display: flex;
-      align-items: center;
-      gap: 0.45rem;
-      font-size: 0.8rem;
-      color: var(--muted);
-      margin-top: 0.35rem;
-      cursor: pointer;
-    }
-
     .presets {
       display: flex;
       gap: 0.4rem;
@@ -297,42 +287,13 @@
 
     .btn-cancel:hover { background: var(--danger-bg); }
 
-    .btn-cancel.muted {
-      border-color: var(--border);
-      color: var(--muted);
-    }
-
-    .btn-cancel.muted:hover { background: #f1f5f9; color: var(--text); }
+    .no-action { color: var(--muted); }
 
     .empty {
       text-align: center;
       padding: 1.75rem 1rem;
       color: var(--muted);
       font-size: 0.9rem;
-    }
-
-    .console-card {
-      grid-column: 1 / -1;
-    }
-
-    .console-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 0.5rem;
-      font-size: 0.82rem;
-      color: var(--muted);
-    }
-
-    pre {
-      margin: 0;
-      padding: 0.85rem;
-      background: #0f172a;
-      color: #e2e8f0;
-      border-radius: 6px;
-      font-size: 0.8rem;
-      overflow-x: auto;
-      max-height: 220px;
     }
   </style>
 </head>
@@ -360,20 +321,16 @@
         <div class="field">
           <label for="recipientSelect">Recipient</label>
           <select id="recipientSelect" required></select>
-          <label class="checkbox-row">
-            <input type="checkbox" id="showAllRecipients" />
-            Show all recipients (to test ownership validation)
-          </label>
         </div>
 
         <div class="field">
           <label for="amountInput">Amount (USD 10.00 - 1,000.00)</label>
           <input type="text" id="amountInput" value="100.00" placeholder="e.g. 100.00" />
           <div class="presets">
-            <button type="button" class="preset-btn" data-amount="10.00">$10 (min fee)</button>
-            <button type="button" class="preset-btn" data-amount="66.67">$66.67</button>
+            <button type="button" class="preset-btn" data-amount="10.00">$10</button>
+            <button type="button" class="preset-btn" data-amount="50.00">$50</button>
             <button type="button" class="preset-btn" data-amount="100.00">$100</button>
-            <button type="button" class="preset-btn" data-amount="5.00">$5 (invalid)</button>
+            <button type="button" class="preset-btn" data-amount="250.00">$250</button>
           </div>
         </div>
 
@@ -432,14 +389,6 @@
         </table>
       </div>
     </section>
-
-    <section class="card console-card">
-      <div class="console-header">
-        <strong>Last API Call</strong>
-        <span id="lastCallMeta" class="mono">-</span>
-      </div>
-      <pre id="lastCallBody">{}</pre>
-    </section>
   </main>
 
   <script>
@@ -450,11 +399,6 @@
     };
 
     const $ = (id) => document.getElementById(id);
-
-    function logApi(method, url, status, body) {
-      $("lastCallMeta").textContent = `${method} ${url} -> HTTP ${status}`;
-      $("lastCallBody").textContent = JSON.stringify(body, null, 2);
-    }
 
     function showBanner(elId, type, message) {
       const el = $(elId);
@@ -485,7 +429,6 @@
       try {
         const res = await fetch("/health");
         const data = await res.json();
-        logApi("GET", "/health", res.status, data);
         if (res.ok && data.status === "ok") {
           $("healthDot").className = "dot ok";
           $("healthText").textContent = "API & PostgreSQL healthy";
@@ -501,25 +444,14 @@
 
     function populateRecipients() {
       const customerId = Number($("customerSelect").value);
-      const showAll = $("showAllRecipients").checked;
       const select = $("recipientSelect");
       select.innerHTML = "";
 
-      const list = showAll
-        ? state.customers.flatMap((c) =>
-            c.recipients.map((r) => ({ ...r, ownerName: c.fullName, ownerId: c.id }))
-          )
-        : (state.customers.find((c) => c.id === customerId)?.recipients || []).map((r) => ({
-            ...r,
-            ownerId: customerId,
-          }));
-
+      const list = state.customers.find((c) => c.id === customerId)?.recipients || [];
       for (const r of list) {
         const opt = document.createElement("option");
         opt.value = r.id;
-        opt.textContent = showAll
-          ? `#${r.id} ${r.fullName} (${r.country}) - belongs to #${r.ownerId} ${r.ownerName}`
-          : `#${r.id} ${r.fullName} (${r.country})`;
+        opt.textContent = `#${r.id} ${r.fullName} (${r.country})`;
         select.appendChild(opt);
       }
     }
@@ -553,10 +485,8 @@
       if (!customerId) return;
 
       const qs = state.selectedStatus ? `?status=${encodeURIComponent(state.selectedStatus)}` : "";
-      const url = `/customers/${customerId}/transfers${qs}`;
-      const res = await fetch(url);
+      const res = await fetch(`/customers/${customerId}/transfers${qs}`);
       const data = await res.json();
-      logApi("GET", url, res.status, data);
 
       const tbody = $("transfersBody");
       tbody.innerHTML = "";
@@ -575,7 +505,9 @@
         const rec = state.recipientsById[t.recipientId];
         const recLabel = rec ? rec.fullName : `#${t.recipientId}`;
         const created = new Date(t.createdAt).toLocaleString();
-        const isPending = t.status === "PENDING";
+        const actionCell = t.status === "PENDING"
+          ? `<button type="button" class="btn-cancel" data-cancel-id="${t.id}">Cancel</button>`
+          : `<span class="no-action">&mdash;</span>`;
 
         const tr = document.createElement("tr");
         tr.innerHTML = `
@@ -586,14 +518,7 @@
           <td class="mono"><strong>$${t.total}</strong></td>
           <td><span class="badge ${t.status}">${t.status}</span></td>
           <td>${created}</td>
-          <td>
-            <button
-              type="button"
-              class="btn-cancel ${isPending ? "" : "muted"}"
-              data-cancel-id="${t.id}"
-              title="${isPending ? "Cancel PENDING transfer" : "Demonstrate 409 Conflict on non-PENDING transfer"}"
-            >${isPending ? "Cancel" : "Try Cancel (409)"}</button>
-          </td>
+          <td>${actionCell}</td>
         `;
         tbody.appendChild(tr);
       }
@@ -601,16 +526,14 @@
 
     async function cancelTransfer(transferId) {
       clearBanner("tableBanner");
-      const url = `/transfers/${transferId}/cancel`;
-      const res = await fetch(url, { method: "PATCH" });
+      const res = await fetch(`/transfers/${transferId}/cancel`, { method: "PATCH" });
       const data = await res.json();
-      logApi("PATCH", url, res.status, data);
 
       if (res.ok) {
-        showBanner("tableBanner", "ok", `HTTP 200: Transfer #${transferId} cancelled.`);
+        showBanner("tableBanner", "ok", `Transfer #${transferId} cancelled.`);
         await loadTransfers();
       } else {
-        showBanner("tableBanner", "err", `HTTP ${res.status}: ${data.error || "Unable to cancel"}`);
+        showBanner("tableBanner", "err", data.error || "Unable to cancel transfer");
       }
     }
 
@@ -635,23 +558,21 @@
         body: JSON.stringify(payload),
       });
       const data = await res.json();
-      logApi("POST", "/transfers", res.status, data);
 
       if (res.status === 201) {
         showBanner(
           "formBanner",
           "ok",
-          `HTTP 201: Transfer #${data.id} created (amount $${data.amount}, fee $${data.fee}, total $${data.total}).`
+          `Transfer #${data.id} created — amount $${data.amount}, fee $${data.fee}, total $${data.total}.`
         );
         $("viewCustomerSelect").value = String(payload.customerId);
         await loadTransfers();
       } else {
-        showBanner("formBanner", "err", `HTTP ${res.status}: ${data.error || "Invalid transfer"}`);
+        showBanner("formBanner", "err", data.error || "Invalid transfer request");
       }
     });
 
     $("customerSelect").addEventListener("change", populateRecipients);
-    $("showAllRecipients").addEventListener("change", populateRecipients);
     $("viewCustomerSelect").addEventListener("change", () => {
       clearBanner("tableBanner");
       loadTransfers();
