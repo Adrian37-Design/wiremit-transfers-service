@@ -16,6 +16,8 @@ Every required task is implemented and tested, with extra depth in **DevOps & CI
 
 Moving real money reliably starts with reproducible environments, automated database verification, and zero-surprise deployments.
 
+The work is also committed incrementally per task so the repository history is easy to review.
+
 ---
 
 ## Project Structure
