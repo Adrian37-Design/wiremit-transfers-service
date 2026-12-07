@@ -1,0 +1,690 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Wiremit Transfers</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #64748b;
+      --primary: #0f766e;
+      --primary-hover: #115e59;
+      --danger: #b91c1c;
+      --danger-bg: #fef2f2;
+      --success: #15803d;
+      --success-bg: #f0fdf4;
+      --warn: #a16207;
+      --warn-bg: #fefce8;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    header {
+      background: #0f172a;
+      color: #ffffff;
+      padding: 1rem 1.5rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: 1.2rem;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+    }
+
+    header span.subtitle {
+      color: #94a3b8;
+      font-size: 0.85rem;
+      margin-left: 0.5rem;
+      font-weight: 400;
+    }
+
+    .health-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      padding: 0.3rem 0.75rem;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      background: #1e293b;
+      color: #e2e8f0;
+      cursor: pointer;
+      border: 1px solid #334155;
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #94a3b8;
+    }
+
+    .dot.ok { background: #22c55e; }
+    .dot.err { background: #ef4444; }
+
+    main {
+      max-width: 1120px;
+      margin: 1.5rem auto;
+      padding: 0 1rem 2rem;
+      display: grid;
+      grid-template-columns: 360px 1fr;
+      gap: 1.25rem;
+      align-items: start;
+    }
+
+    @media (max-width: 860px) {
+      main { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1.25rem;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+
+    .card h2 {
+      margin: 0 0 1rem;
+      font-size: 1rem;
+      font-weight: 600;
+    }
+
+    .field {
+      margin-bottom: 0.9rem;
+    }
+
+    label {
+      display: block;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: #334155;
+      margin-bottom: 0.3rem;
+    }
+
+    select, input[type="text"] {
+      width: 100%;
+      padding: 0.55rem 0.7rem;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 0.92rem;
+      background: #fff;
+      color: var(--text);
+    }
+
+    select:focus, input:focus {
+      outline: 2px solid rgba(15, 118, 110, 0.25);
+      border-color: var(--primary);
+    }
+
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-top: 0.35rem;
+      cursor: pointer;
+    }
+
+    .presets {
+      display: flex;
+      gap: 0.4rem;
+      margin-top: 0.45rem;
+      flex-wrap: wrap;
+    }
+
+    .preset-btn {
+      padding: 0.25rem 0.55rem;
+      font-size: 0.76rem;
+      border-radius: 5px;
+      border: 1px solid var(--border);
+      background: #f8fafc;
+      color: #334155;
+      cursor: pointer;
+    }
+
+    .preset-btn:hover { background: #e2e8f0; }
+
+    .summary {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.75rem;
+      margin: 1rem 0;
+      font-size: 0.86rem;
+    }
+
+    .summary-row {
+      display: flex;
+      justify-content: space-between;
+      padding: 0.2rem 0;
+    }
+
+    .summary-row.total {
+      border-top: 1px solid var(--border);
+      margin-top: 0.35rem;
+      padding-top: 0.45rem;
+      font-weight: 700;
+    }
+
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+
+    .btn-primary {
+      width: 100%;
+      padding: 0.65rem 1rem;
+      border: none;
+      border-radius: 6px;
+      background: var(--primary);
+      color: #fff;
+      font-size: 0.92rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-primary:hover { background: var(--primary-hover); }
+
+    .banner {
+      display: none;
+      padding: 0.65rem 0.8rem;
+      border-radius: 6px;
+      font-size: 0.84rem;
+      margin-bottom: 1rem;
+      border: 1px solid transparent;
+    }
+
+    .banner.show { display: block; }
+    .banner.ok { background: var(--success-bg); color: var(--success); border-color: #bbf7d0; }
+    .banner.err { background: var(--danger-bg); color: var(--danger); border-color: #fecaca; }
+
+    .toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      margin-bottom: 1rem;
+    }
+
+    .toolbar select { width: auto; min-width: 200px; }
+
+    .filters {
+      display: flex;
+      gap: 0.35rem;
+      flex-wrap: wrap;
+    }
+
+    .filter-btn {
+      padding: 0.35rem 0.65rem;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: #fff;
+      color: #334155;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .filter-btn.active {
+      background: #0f172a;
+      color: #fff;
+      border-color: #0f172a;
+    }
+
+    .table-wrap { overflow-x: auto; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.86rem;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 0.6rem 0.55rem;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    th {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      color: var(--muted);
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 0.18rem 0.55rem;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 700;
+    }
+
+    .badge.PENDING { background: var(--warn-bg); color: var(--warn); }
+    .badge.PAID { background: var(--success-bg); color: var(--success); }
+    .badge.FAILED { background: var(--danger-bg); color: var(--danger); }
+    .badge.CANCELLED { background: #f1f5f9; color: #475569; }
+
+    .btn-cancel {
+      padding: 0.25rem 0.6rem;
+      border-radius: 5px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid #fca5a5;
+      background: #fff;
+      color: var(--danger);
+    }
+
+    .btn-cancel:hover { background: var(--danger-bg); }
+
+    .btn-cancel.muted {
+      border-color: var(--border);
+      color: var(--muted);
+    }
+
+    .btn-cancel.muted:hover { background: #f1f5f9; color: var(--text); }
+
+    .empty {
+      text-align: center;
+      padding: 1.75rem 1rem;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    .console-card {
+      grid-column: 1 / -1;
+    }
+
+    .console-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 0.5rem;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    pre {
+      margin: 0;
+      padding: 0.85rem;
+      background: #0f172a;
+      color: #e2e8f0;
+      border-radius: 6px;
+      font-size: 0.8rem;
+      overflow-x: auto;
+      max-height: 220px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Wiremit Transfers <span class="subtitle">USD Transfer Service v1</span></h1>
+    </div>
+    <button type="button" id="healthBtn" class="health-pill" title="Click to re-check GET /health">
+      <span id="healthDot" class="dot"></span>
+      <span id="healthText">Checking /health...</span>
+    </button>
+  </header>
+
+  <main>
+    <section class="card">
+      <h2>Create Transfer</h2>
+      <div id="formBanner" class="banner"></div>
+      <form id="transferForm" novalidate>
+        <div class="field">
+          <label for="customerSelect">Customer</label>
+          <select id="customerSelect" required></select>
+        </div>
+
+        <div class="field">
+          <label for="recipientSelect">Recipient</label>
+          <select id="recipientSelect" required></select>
+          <label class="checkbox-row">
+            <input type="checkbox" id="showAllRecipients" />
+            Show all recipients (to test ownership validation)
+          </label>
+        </div>
+
+        <div class="field">
+          <label for="amountInput">Amount (USD 10.00 - 1,000.00)</label>
+          <input type="text" id="amountInput" value="100.00" placeholder="e.g. 100.00" />
+          <div class="presets">
+            <button type="button" class="preset-btn" data-amount="10.00">$10 (min fee)</button>
+            <button type="button" class="preset-btn" data-amount="66.67">$66.67</button>
+            <button type="button" class="preset-btn" data-amount="100.00">$100</button>
+            <button type="button" class="preset-btn" data-amount="5.00">$5 (invalid)</button>
+          </div>
+        </div>
+
+        <div class="summary">
+          <div class="summary-row">
+            <span>Transfer amount</span>
+            <span id="previewAmount" class="mono">$100.00</span>
+          </div>
+          <div class="summary-row">
+            <span>Fee (3%, min $2.00)</span>
+            <span id="previewFee" class="mono">$3.00</span>
+          </div>
+          <div class="summary-row total">
+            <span>Customer pays</span>
+            <span id="previewTotal" class="mono">$103.00</span>
+          </div>
+        </div>
+
+        <button type="submit" class="btn-primary">Send Transfer</button>
+      </form>
+    </section>
+
+    <section class="card">
+      <div class="toolbar">
+        <h2 style="margin: 0;">Transfers</h2>
+        <select id="viewCustomerSelect" aria-label="Filter by customer"></select>
+      </div>
+
+      <div class="filters" id="statusFilters" style="margin-bottom: 1rem;">
+        <button type="button" class="filter-btn active" data-status="">ALL</button>
+        <button type="button" class="filter-btn" data-status="PENDING">PENDING</button>
+        <button type="button" class="filter-btn" data-status="PAID">PAID</button>
+        <button type="button" class="filter-btn" data-status="FAILED">FAILED</button>
+        <button type="button" class="filter-btn" data-status="CANCELLED">CANCELLED</button>
+      </div>
+
+      <div id="tableBanner" class="banner"></div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Recipient</th>
+              <th>Amount</th>
+              <th>Fee</th>
+              <th>Total</th>
+              <th>Status</th>
+              <th>Created</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="transfersBody">
+            <tr><td colspan="8" class="empty">Loading transfers...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card console-card">
+      <div class="console-header">
+        <strong>Last API Call</strong>
+        <span id="lastCallMeta" class="mono">-</span>
+      </div>
+      <pre id="lastCallBody">{}</pre>
+    </section>
+  </main>
+
+  <script>
+    const state = {
+      customers: [],
+      recipientsById: {},
+      selectedStatus: "",
+    };
+
+    const $ = (id) => document.getElementById(id);
+
+    function logApi(method, url, status, body) {
+      $("lastCallMeta").textContent = `${method} ${url} -> HTTP ${status}`;
+      $("lastCallBody").textContent = JSON.stringify(body, null, 2);
+    }
+
+    function showBanner(elId, type, message) {
+      const el = $(elId);
+      el.className = `banner show ${type}`;
+      el.textContent = message;
+    }
+
+    function clearBanner(elId) {
+      $(elId).className = "banner";
+    }
+
+    function updateFeePreview() {
+      const val = Number($("amountInput").value.trim());
+      if (!Number.isFinite(val) || val < 10 || val > 1000) {
+        $("previewAmount").textContent = "-";
+        $("previewFee").textContent = "-";
+        $("previewTotal").textContent = "Out of range ($10-$1,000)";
+        return;
+      }
+      const fee = Math.max(2, Math.round(val * 3) / 100);
+      const total = val + fee;
+      $("previewAmount").textContent = `$${val.toFixed(2)}`;
+      $("previewFee").textContent = `$${fee.toFixed(2)}`;
+      $("previewTotal").textContent = `$${total.toFixed(2)}`;
+    }
+
+    async function checkHealth() {
+      try {
+        const res = await fetch("/health");
+        const data = await res.json();
+        logApi("GET", "/health", res.status, data);
+        if (res.ok && data.status === "ok") {
+          $("healthDot").className = "dot ok";
+          $("healthText").textContent = "API & PostgreSQL healthy";
+        } else {
+          $("healthDot").className = "dot err";
+          $("healthText").textContent = `Unhealthy (${res.status})`;
+        }
+      } catch (err) {
+        $("healthDot").className = "dot err";
+        $("healthText").textContent = "API unreachable";
+      }
+    }
+
+    function populateRecipients() {
+      const customerId = Number($("customerSelect").value);
+      const showAll = $("showAllRecipients").checked;
+      const select = $("recipientSelect");
+      select.innerHTML = "";
+
+      const list = showAll
+        ? state.customers.flatMap((c) =>
+            c.recipients.map((r) => ({ ...r, ownerName: c.fullName, ownerId: c.id }))
+          )
+        : (state.customers.find((c) => c.id === customerId)?.recipients || []).map((r) => ({
+            ...r,
+            ownerId: customerId,
+          }));
+
+      for (const r of list) {
+        const opt = document.createElement("option");
+        opt.value = r.id;
+        opt.textContent = showAll
+          ? `#${r.id} ${r.fullName} (${r.country}) - belongs to #${r.ownerId} ${r.ownerName}`
+          : `#${r.id} ${r.fullName} (${r.country})`;
+        select.appendChild(opt);
+      }
+    }
+
+    async function loadCustomers() {
+      const res = await fetch("/customers");
+      const data = await res.json();
+      state.customers = data.customers || [];
+      state.recipientsById = {};
+
+      const formSel = $("customerSelect");
+      const viewSel = $("viewCustomerSelect");
+      formSel.innerHTML = "";
+      viewSel.innerHTML = "";
+
+      for (const c of state.customers) {
+        for (const r of c.recipients) {
+          state.recipientsById[r.id] = r;
+        }
+        const label = `#${c.id} ${c.fullName}`;
+        formSel.add(new Option(label, c.id));
+        viewSel.add(new Option(label, c.id));
+      }
+
+      populateRecipients();
+      await loadTransfers();
+    }
+
+    async function loadTransfers() {
+      const customerId = $("viewCustomerSelect").value;
+      if (!customerId) return;
+
+      const qs = state.selectedStatus ? `?status=${encodeURIComponent(state.selectedStatus)}` : "";
+      const url = `/customers/${customerId}/transfers${qs}`;
+      const res = await fetch(url);
+      const data = await res.json();
+      logApi("GET", url, res.status, data);
+
+      const tbody = $("transfersBody");
+      tbody.innerHTML = "";
+
+      if (!res.ok) {
+        tbody.innerHTML = `<tr><td colspan="8" class="empty">${data.error || "Failed to load transfers"}</td></tr>`;
+        return;
+      }
+
+      if (!data.transfers.length) {
+        tbody.innerHTML = `<tr><td colspan="8" class="empty">No transfers found for this filter.</td></tr>`;
+        return;
+      }
+
+      for (const t of data.transfers) {
+        const rec = state.recipientsById[t.recipientId];
+        const recLabel = rec ? rec.fullName : `#${t.recipientId}`;
+        const created = new Date(t.createdAt).toLocaleString();
+        const isPending = t.status === "PENDING";
+
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td class="mono">#${t.id}</td>
+          <td>${recLabel}</td>
+          <td class="mono">$${t.amount}</td>
+          <td class="mono">$${t.fee}</td>
+          <td class="mono"><strong>$${t.total}</strong></td>
+          <td><span class="badge ${t.status}">${t.status}</span></td>
+          <td>${created}</td>
+          <td>
+            <button
+              type="button"
+              class="btn-cancel ${isPending ? "" : "muted"}"
+              data-cancel-id="${t.id}"
+              title="${isPending ? "Cancel PENDING transfer" : "Demonstrate 409 Conflict on non-PENDING transfer"}"
+            >${isPending ? "Cancel" : "Try Cancel (409)"}</button>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      }
+    }
+
+    async function cancelTransfer(transferId) {
+      clearBanner("tableBanner");
+      const url = `/transfers/${transferId}/cancel`;
+      const res = await fetch(url, { method: "PATCH" });
+      const data = await res.json();
+      logApi("PATCH", url, res.status, data);
+
+      if (res.ok) {
+        showBanner("tableBanner", "ok", `HTTP 200: Transfer #${transferId} cancelled.`);
+        await loadTransfers();
+      } else {
+        showBanner("tableBanner", "err", `HTTP ${res.status}: ${data.error || "Unable to cancel"}`);
+      }
+    }
+
+    $("transferForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      clearBanner("formBanner");
+
+      const rawAmount = $("amountInput").value.trim();
+      const parsedAmount = rawAmount !== "" && !Number.isNaN(Number(rawAmount))
+        ? Number(rawAmount)
+        : rawAmount;
+
+      const payload = {
+        customerId: Number($("customerSelect").value),
+        recipientId: Number($("recipientSelect").value),
+        amount: parsedAmount,
+      };
+
+      const res = await fetch("/transfers", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      logApi("POST", "/transfers", res.status, data);
+
+      if (res.status === 201) {
+        showBanner(
+          "formBanner",
+          "ok",
+          `HTTP 201: Transfer #${data.id} created (amount $${data.amount}, fee $${data.fee}, total $${data.total}).`
+        );
+        $("viewCustomerSelect").value = String(payload.customerId);
+        await loadTransfers();
+      } else {
+        showBanner("formBanner", "err", `HTTP ${res.status}: ${data.error || "Invalid transfer"}`);
+      }
+    });
+
+    $("customerSelect").addEventListener("change", populateRecipients);
+    $("showAllRecipients").addEventListener("change", populateRecipients);
+    $("viewCustomerSelect").addEventListener("change", () => {
+      clearBanner("tableBanner");
+      loadTransfers();
+    });
+    $("amountInput").addEventListener("input", updateFeePreview);
+    $("healthBtn").addEventListener("click", checkHealth);
+
+    document.querySelectorAll(".preset-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        $("amountInput").value = btn.dataset.amount;
+        updateFeePreview();
+      });
+    });
+
+    $("statusFilters").addEventListener("click", (e) => {
+      const btn = e.target.closest(".filter-btn");
+      if (!btn) return;
+      document.querySelectorAll(".filter-btn").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      state.selectedStatus = btn.dataset.status;
+      clearBanner("tableBanner");
+      loadTransfers();
+    });
+
+    $("transfersBody").addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-cancel-id]");
+      if (!btn) return;
+      cancelTransfer(Number(btn.dataset.cancelId));
+    });
+
+    updateFeePreview();
+    checkHealth();
+    loadCustomers();
+  </script>
+</body>
+</html>

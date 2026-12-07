@@ -1,6 +1,6 @@
 from typing import Any
 
-from flask import Blueprint, current_app, jsonify, request
+from flask import Blueprint, current_app, jsonify, render_template, request
 
 from app.db import DatabaseError, TransferRepository
 from app.fees import calculate_transfer_amounts
@@ -31,6 +31,16 @@ def serialize_transfer(row: dict[str, Any]) -> dict[str, Any]:
         "status": row["status"],
         "createdAt": row["created_at"].isoformat(),
     }
+
+
+@api.get("/")
+def index():
+    return render_template("index.html")
+
+
+@api.get("/customers")
+def list_customers():
+    return jsonify({"customers": _repo().list_customers_with_recipients()}), 200
 
 
 @api.get("/health")

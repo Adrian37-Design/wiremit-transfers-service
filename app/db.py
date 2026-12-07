@@ -33,6 +33,8 @@ class TransferRepository(Protocol):
         self, customer_id: int, status: str | None = None
     ) -> list[dict[str, Any]]: ...
 
+    def list_customers_with_recipients(self) -> list[dict[str, Any]]: ...
+
     def close(self) -> None: ...
 
 
@@ -160,6 +162,46 @@ class PostgresTransferRepository:
                     (customer_id,),
                 )
             return list(cur.fetchall())
+
+    def list_customers_with_recipients(self) -> list[dict[str, Any]]:
+        with self._connection() as conn, conn.cursor() as cur:
+            cur.execute(
+                """
+                SELECT id, full_name, email
+                FROM customers
+                ORDER BY id ASC
+                """
+            )
+            customers = list(cur.fetchall())
+            cur.execute(
+                """
+                SELECT id, customer_id, full_name, country
+                FROM recipients
+                ORDER BY id ASC
+                """
+            )
+            recipients = list(cur.fetchall())
+
+        by_customer: dict[int, list[dict[str, Any]]] = {c["id"]: [] for c in customers}
+        for r in recipients:
+            if r["customer_id"] in by_customer:
+                by_customer[r["customer_id"]].append(
+                    {
+                        "id": r["id"],
+                        "fullName": r["full_name"],
+                        "country": r["country"],
+                    }
+                )
+
+        return [
+            {
+                "id": c["id"],
+                "fullName": c["full_name"],
+                "email": c["email"],
+                "recipients": by_customer[c["id"]],
+            }
+            for c in customers
+        ]
 
     def close(self) -> None:
         self._pool.close()

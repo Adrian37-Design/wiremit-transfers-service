@@ -23,11 +23,13 @@ Moving real money reliably starts with reproducible environments, automated data
 ```text
 .
 ├── app/
+│   ├── templates/
+│   │   └── index.html   # Lightweight browser UI for creating, filtering, and cancelling transfers
 │   ├── __init__.py      # Flask app factory, logging, error handlers
 │   ├── config.py        # Environment-based configuration
 │   ├── db.py            # Pooled psycopg3 PostgreSQL repository
 │   ├── fees.py          # Exact Decimal fee calculation & validation
-│   └── routes.py        # REST API endpoints
+│   └── routes.py        # REST API & UI endpoints
 ├── tests/
 │   ├── test_fees.py                 # Task 2 unit tests
 │   ├── test_api.py                  # Task 3 fast API endpoint tests
@@ -58,7 +60,7 @@ cp .env.example .env
 docker compose up --build
 ```
 
-The API is available at `http://localhost:8000`.
+The web UI and API are available at `http://localhost:8000` (open `http://localhost:8000/` in your browser to create, filter, and cancel transfers visually).
 
 ### Reset to a clean database (useful for demos)
 ```bash

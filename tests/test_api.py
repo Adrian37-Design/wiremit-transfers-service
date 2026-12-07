@@ -106,6 +106,21 @@ class InMemoryTransferRepository:
         ]
         return sorted(rows, key=lambda t: (t["created_at"], t["id"]), reverse=True)
 
+    def list_customers_with_recipients(self) -> list[dict[str, Any]]:
+        return [
+            {
+                "id": cid,
+                "fullName": f"Customer {cid}",
+                "email": f"customer{cid}@example.com",
+                "recipients": [
+                    {"id": rid, "fullName": f"Recipient {rid}", "country": "Zimbabwe"}
+                    for rid, owner in self.recipients.items()
+                    if owner == cid
+                ],
+            }
+            for cid in sorted(self.customers)
+        ]
+
     def close(self) -> None:
         return None
 
@@ -244,3 +259,15 @@ def test_list_customer_transfers_invalid_status_and_unknown_customer(client) -> 
 
     unknown_customer = client.get("/customers/999/transfers")
     assert unknown_customer.status_code == 404
+
+
+def test_index_page_and_customers_endpoint(client) -> None:
+    page = client.get("/")
+    assert page.status_code == 200
+    assert b"Wiremit Transfers" in page.data
+
+    customers = client.get("/customers")
+    assert customers.status_code == 200
+    body = customers.get_json()
+    assert len(body["customers"]) == 3
+    assert body["customers"][0]["recipients"][0]["id"] == 1
