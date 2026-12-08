@@ -59,15 +59,21 @@ The work is also committed incrementally per task so the repository history is e
 cp .env.example .env
 
 # Build and start PostgreSQL (with schema + seed data) and the API
-docker compose up --build
+# in the background, waiting until both containers are healthy
+docker compose up -d --build --wait
+
+# Verify both containers report "(healthy)"
+docker compose ps
 ```
 
 The web UI and API are available at `http://localhost:8000` (open `http://localhost:8000/` in your browser to create, filter, and cancel transfers visually).
 
+> Prefer to watch the startup logs in the foreground instead? Use `docker compose up --build` — it starts the exact same stack in your terminal (press `Ctrl+C` to stop). The rest of this README assumes the detached (`-d`) variant so your terminal stays free for the commands below.
+
 ### Reset to a clean database (useful for demos)
 ```bash
 docker compose down -v
-docker compose up --build
+docker compose up -d --build --wait
 ```
 
 ---
